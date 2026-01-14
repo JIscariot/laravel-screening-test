@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use Illuminate\Support\Facades\Date;
 
 class EventController extends Controller
 {
@@ -98,7 +99,7 @@ class EventController extends Controller
 
     public function getEventsWithWorkshops()
     {
-        throw new \Exception('Implement task#1');
+        return Event::with(['workshops'])->get();
     }
 
     /* TODO: complete getFutureEventWithWorkshops so that it returns events with workshops, that have not yet started
@@ -176,6 +177,14 @@ class EventController extends Controller
 
     public function getFutureEventsWithWorkshops()
     {
-        throw new \Exception('Implement task#2');
+        $futureEventIds = Event::join('workshops', 'events.id', '=', 'workshops.event_id')
+            ->select('events.id')
+            ->groupBy('events.id')
+            ->havingRaw('MIN(workshops.start) > ?', [Date::now()])
+            ->pluck('events.id');
+
+        return Event::with('workshops')
+            ->whereIn('id', $futureEventIds)
+            ->get();
     }
 }
